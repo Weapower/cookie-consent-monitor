@@ -24,13 +24,28 @@ export function proxySettings(proxyUrl: string): { server: string; username?: st
     return settings;
 }
 
-async function newContext(browser: Browser, o: ScanOptions): Promise<BrowserContext> {
-    return browser.newContext({
+/**
+ * Skip downloads the check does not need (videos, and images and fonts that are not trackers).
+ * This saves most of the proxy traffic and time. Tracker pixels and third-party fonts still load,
+ * so they are detected and can set their cookies. Images are kept when keepImages is true (banner screenshot).
+ */
+async function newContext(browser: Browser, o: ScanOptions, keepImages = false): Promise<BrowserContext> {
+    const ctx = await browser.newContext({
         locale: o.locale,
         viewport: { width: 1366, height: 900 },
         ...(o.userAgent ? { userAgent: o.userAgent } : {}),
         ...(o.proxyUrl ? { proxy: proxySettings(o.proxyUrl) } : {}),
     });
+    await ctx.route('**/*', (route) => {
+        const req = route.request();
+        const type = req.resourceType();
+        if (type === 'media') return route.abort();
+        if ((type === 'image' && !keepImages) || type === 'font') {
+            if (!trackerForUrl(req.url())) return route.abort();
+        }
+        return route.continue();
+    });
+    return ctx;
 }
 
 /** Records tracker requests on a context until stop() is called. */
@@ -56,7 +71,8 @@ function recordRequests(context: BrowserContext) {
 }
 
 async function settle(page: Page, o: ScanOptions): Promise<void> {
-    await page.waitForLoadState('networkidle', { timeout: Math.min(o.timeoutMs, 15000) }).catch(() => undefined);
+    // Busy sites never go fully idle: wait at most 6 s for it, then the fixed extra wait for late trackers.
+    await page.waitForLoadState('networkidle', { timeout: 6000 }).catch(() => undefined);
     await page.waitForTimeout(o.waitMs);
 }
 
@@ -207,7 +223,7 @@ export interface SiteScan {
  */
 export async function scanSite(browser: Browser, startUrl: string, siteHost: string, extraPages: number, checkAccept: boolean, o: ScanOptions): Promise<SiteScan> {
     // Phase 1: before consent
-    const ctx1 = await newContext(browser, o);
+    const ctx1 = await newContext(browser, o, true);
     const rec1 = recordRequests(ctx1);
     const page1 = await ctx1.newPage();
     let pages = [startUrl];

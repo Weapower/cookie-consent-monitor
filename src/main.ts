@@ -112,8 +112,8 @@ for (const url of urls) {
     try {
         const run = (proxy: string | undefined) =>
             scanSite(browser, url, host, pagesPerSite - 1, input.checkAccept ?? true, {
-                waitMs: Math.max(1, Math.min(input.waitSeconds ?? 4, 20)) * 1000,
-                timeoutMs: 40000,
+                waitMs: Math.max(1, Math.min(input.waitSeconds ?? 3, 20)) * 1000,
+                timeoutMs: 60000,
                 proxyUrl: proxy,
                 locale: input.locale || 'en-GB',
             });

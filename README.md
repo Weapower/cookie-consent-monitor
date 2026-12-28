@@ -62,7 +62,7 @@ Residential traffic is billed by Apify per GB; checking one site usually uses a 
 | `checkAccept` | true | Also click Accept to list all trackers |
 | `proxyConfiguration` | Apify residential proxy, Germany | Where the visit comes from |
 | `locale` | en-GB | Browser language |
-| `waitSeconds` | 4 | Extra wait for late trackers |
+| `waitSeconds` | 3 | Extra wait for late trackers |
 | `monitorId` | default | Name of the watch list for run-to-run comparison |
 | `failOn` | none | `none`, `critical` or `new-trackers` |
 | `showPoweredBy` | true | Footer line in the report |

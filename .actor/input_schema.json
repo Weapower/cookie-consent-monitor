@@ -59,7 +59,7 @@
             "title": "Wait after each page load (seconds)",
             "type": "integer",
             "description": "Extra time to let late trackers fire after the page has loaded.",
-            "default": 4,
+            "default": 3,
             "minimum": 1,
             "maximum": 20
         },

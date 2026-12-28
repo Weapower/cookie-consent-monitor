@@ -8,7 +8,11 @@
             "type": "array",
             "description": "One URL per website (usually the homepage). Several websites can be checked in one run, for example all your clients' sites.",
             "editor": "requestListSources",
-            "prefill": [{ "url": "https://www.example.com/" }]
+            "prefill": [
+                {
+                    "url": "https://www.example.com/"
+                }
+            ]
         },
         "pagesPerSite": {
             "title": "Pages per website",
@@ -27,10 +31,22 @@
         "proxyConfiguration": {
             "title": "Visit from (proxy)",
             "type": "object",
-            "description": "Many sites show their cookie banner only to visitors from the EU. The default uses an Apify proxy in Germany so the site sees an EU visitor. Change the country to check how the site behaves elsewhere.",
+            "description": "Many sites show their cookie banner only to visitors from Europe. The default uses Apify's residential proxy in Germany, which sites treat as a normal German visitor (datacenter proxies are often blocked or slow). Change the country to check how the site behaves elsewhere. Residential traffic is billed by Apify per GB; one site usually uses a few MB.",
             "editor": "proxy",
-            "prefill": { "useApifyProxy": true, "apifyProxyCountry": "DE" },
-            "default": { "useApifyProxy": true, "apifyProxyCountry": "DE" }
+            "prefill": {
+                "useApifyProxy": true,
+                "apifyProxyGroups": [
+                    "RESIDENTIAL"
+                ],
+                "apifyProxyCountry": "DE"
+            },
+            "default": {
+                "useApifyProxy": true,
+                "apifyProxyGroups": [
+                    "RESIDENTIAL"
+                ],
+                "apifyProxyCountry": "DE"
+            }
         },
         "locale": {
             "title": "Browser language",
@@ -58,8 +74,16 @@
             "title": "Fail the run when",
             "type": "string",
             "description": "Make the run fail (useful in CI or with alerts): never, when any site has a critical problem, or when a tracker appears that was not there last run.",
-            "enum": ["none", "critical", "new-trackers"],
-            "enumTitles": ["Never", "Any critical problem", "A new tracker since last run"],
+            "enum": [
+                "none",
+                "critical",
+                "new-trackers"
+            ],
+            "enumTitles": [
+                "Never",
+                "Any critical problem",
+                "A new tracker since last run"
+            ],
             "default": "none"
         },
         "showPoweredBy": {

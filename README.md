@@ -39,9 +39,9 @@ For each website it opens **three fresh browser sessions**, so the results never
 2. **After Reject:** clicks Reject, then visits the same pages.
 3. **After Accept:** clicks Accept, then visits the same pages (optional). This lists every tracker the site uses.
 
-By default it browses through an Apify proxy in **Germany**, because many sites only show their banner to EU visitors. At the start of each run it tests the proxy and logs the country it really visits from. If the proxy cannot connect, it checks directly and marks those results **"visited from outside Europe"**: then a missing banner is not reported as critical, because the site may show its banner only to Europeans.
+By default it browses through Apify's **residential proxy in Germany**, because many sites only show their banner to EU visitors (in our tests, a German agency site showed no banner at all to a non-European visit, and its Cookiebot banner to a German one). At the start of each run it tests the proxy and logs the country it really visits from. If the proxy cannot connect, it checks directly and marks those results **"visited from outside Europe"**: then a missing banner is not reported as critical, because the site may show its banner only to Europeans.
 
-**Most reliable EU visits:** in "Visit from (proxy)", choose the **Residential** proxy group and an EU country. Residential traffic is billed by Apify per GB, so it costs a little more than the default datacenter proxy.
+Residential traffic is billed by Apify per GB; checking one site usually uses a few MB. You can switch to a datacenter proxy in "Visit from (proxy)", but many sites block or slow down datacenter visits.
 
 ## How to use it
 
@@ -60,7 +60,7 @@ By default it browses through an Apify proxy in **Germany**, because many sites 
 | `startUrls` | (required) | Websites to check, one URL each |
 | `pagesPerSite` | 3 | Pages visited in each situation (1–10) |
 | `checkAccept` | true | Also click Accept to list all trackers |
-| `proxyConfiguration` | Apify proxy, Germany | Where the visit comes from (Residential + an EU country is the most reliable) |
+| `proxyConfiguration` | Apify residential proxy, Germany | Where the visit comes from |
 | `locale` | en-GB | Browser language |
 | `waitSeconds` | 4 | Extra wait for late trackers |
 | `monitorId` | default | Name of the watch list for run-to-run comparison |

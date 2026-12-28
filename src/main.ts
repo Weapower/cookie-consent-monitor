@@ -81,10 +81,18 @@ for (const url of urls) {
                 locale: input.locale || 'en-GB',
             });
         let scan = await run();
-        if (scan.before.error && proxyUrl && /ERR_(TUNNEL|PROXY)|407|proxy/i.test(scan.before.error)) {
-            log.warning(`The proxy did not work (${scan.before.error}). Continuing without a proxy: sites that show their banner only to EU visitors may look different.`);
+        if (scan.before.error && proxyUrl) {
+            // Try once without the proxy. If that works, the proxy was the problem: drop it for the rest of the run.
+            const viaProxyError = scan.before.error;
+            const saved = proxyUrl;
             proxyUrl = undefined;
-            scan = await run();
+            const direct = await run();
+            if (!direct.before.error) {
+                log.warning(`${host} could not be reached through the proxy (${viaProxyError}) but works without it. Continuing without a proxy: sites that show their banner only to EU visitors may look different.`);
+                scan = direct;
+            } else {
+                proxyUrl = saved; // the site itself is the problem, keep the proxy for the next sites
+            }
         }
         if (scan.before.error) throw new Error(scan.before.error);
         const findings = buildFindings(scan.banner, scan.before, scan.afterReject, scan.afterAccept, Boolean(scan.rejectClickedVia));

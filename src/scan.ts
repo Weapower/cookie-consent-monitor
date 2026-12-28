@@ -12,12 +12,24 @@ export interface ScanOptions {
 
 const CLICKABLE = 'button, [role="button"], a, input[type="button"], input[type="submit"]';
 
+/**
+ * Chrome ignores a username and password written inside the proxy URL, so they must be passed
+ * separately (the Apify proxy URL is http://user:password@proxy.apify.com:8000).
+ */
+export function proxySettings(proxyUrl: string): { server: string; username?: string; password?: string } {
+    const u = new URL(proxyUrl);
+    const settings: { server: string; username?: string; password?: string } = { server: `${u.protocol}//${u.host}` };
+    if (u.username) settings.username = decodeURIComponent(u.username);
+    if (u.password) settings.password = decodeURIComponent(u.password);
+    return settings;
+}
+
 async function newContext(browser: Browser, o: ScanOptions): Promise<BrowserContext> {
     return browser.newContext({
         locale: o.locale,
         viewport: { width: 1366, height: 900 },
         ...(o.userAgent ? { userAgent: o.userAgent } : {}),
-        ...(o.proxyUrl ? { proxy: { server: o.proxyUrl } } : {}),
+        ...(o.proxyUrl ? { proxy: proxySettings(o.proxyUrl) } : {}),
     });
 }
 

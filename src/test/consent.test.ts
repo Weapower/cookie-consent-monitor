@@ -72,3 +72,13 @@ test('new trackers since the last run', () => {
     assert.deepEqual(newSinceLast(undefined, ['A'], []), []);
     assert.deepEqual(newSinceLast({ before: ['A'], afterReject: [] }, ['A', 'B'], ['C']), ['B', 'C']);
 });
+
+test('proxy credentials are passed to the browser separately', async () => {
+    const { proxySettings } = await import('../scan.js');
+    assert.deepEqual(proxySettings('http://groups-RESIDENTIAL,country-DE:secret%40x@proxy.apify.com:8000'), {
+        server: 'http://proxy.apify.com:8000',
+        username: 'groups-RESIDENTIAL,country-DE',
+        password: 'secret@x',
+    });
+    assert.deepEqual(proxySettings('http://proxy.example.com:3128'), { server: 'http://proxy.example.com:3128' });
+});

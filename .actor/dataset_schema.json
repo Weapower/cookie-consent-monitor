@@ -3,48 +3,185 @@
     "fields": {
         "type": "object",
         "properties": {
-            "site": { "type": "string", "description": "Website host without www, e.g. shop.example.com" },
-            "url": { "type": "string", "description": "First page checked" },
-            "status": { "type": "string", "description": "fail = at least one critical problem; issues = serious problems only; pass = no serious problem; error = the site could not be checked" },
-            "score": { "type": "integer", "description": "0-100. 100 minus 35 per critical, 20 per serious, 10 per moderate and 5 per minor finding" },
-            "grade": { "type": "string", "description": "A (90+), B (75+), C (60+), D (40+), F" },
-            "bannerFound": { "type": "boolean", "description": "A cookie banner or consent tool was detected" },
-            "consentTool": { "type": ["string", "null"], "description": "Recognised consent platform (OneTrust, Cookiebot, Usercentrics, Didomi, CookieYes, Complianz, Borlabs Cookie, iubenda, Axeptio, Klaro, Shopify cookie banner, TrustArc, Termly, CookieFirst, Osano) or null" },
-            "tcf": { "type": "boolean", "description": "The IAB TCF API (__tcfapi) is present" },
-            "rejectOnFirstLayer": { "type": "boolean", "description": "A Reject (or necessary-only) button is visible on the banner's first layer" },
-            "bannerButtons": { "type": "array", "description": "Banner buttons found, each {text, kind}; kind is reject, accept, settings or other" },
-            "trackersBeforeConsent": { "type": "array", "description": "Names of trackers needing consent that ran before any choice (should be empty)" },
-            "trackersAfterReject": { "type": ["array", "null"], "description": "Trackers needing consent that ran after clicking Reject (should be empty). null if no Reject button could be clicked" },
-            "trackersAfterAccept": { "type": ["array", "null"], "description": "Trackers that run after clicking Accept: the site's tracker inventory" },
-            "rejectClickedVia": { "type": ["string", "null"], "description": "Which button was clicked as Reject (consent-tool selector or button text)" },
-            "newSinceLastRun": { "type": "array", "description": "Trackers before consent or after Reject that were not there in the previous run with the same monitor name" },
-            "findings": { "type": "array", "description": "Problems, most severe first. Each {id, severity, title, detail, trackers?}. ids: trackers-before-consent, trackers-after-reject, no-banner, no-reject-first-layer, buttons-not-recognised, consent-mode-pings, third-party-before-consent, no-trackers" },
-            "cookiesBeforeConsent": { "type": "array", "description": "All cookies stored before any choice, each {name, domain, tracker}" },
-            "trackerDetailsBeforeConsent": { "type": "array", "description": "Each tracker seen before consent: {name, company, category, via: request|cookie, example}" },
-            "pagesChecked": { "type": "array", "description": "Pages visited in each situation" },
-            "bannerScreenshotUrl": { "type": ["string", "null"], "description": "JPEG of the page as a first-time visitor sees it, with the banner" },
-            "checkedAt": { "type": "string", "description": "ISO timestamp" },
-            "error": { "type": "string", "description": "Why the site could not be checked (status = error only)" }
+            "site": {
+                "type": "string",
+                "description": "Website host without www, e.g. shop.example.com"
+            },
+            "url": {
+                "type": "string",
+                "description": "First page checked"
+            },
+            "status": {
+                "type": "string",
+                "description": "fail = at least one critical problem; issues = serious problems only; pass = no serious problem; error = the site could not be checked"
+            },
+            "score": {
+                "type": "integer",
+                "description": "0-100. 100 minus 35 per critical, 20 per serious, 10 per moderate and 5 per minor finding"
+            },
+            "grade": {
+                "type": "string",
+                "description": "A (90+), B (75+), C (60+), D (40+), F"
+            },
+            "visitedFromEurope": {
+                "type": "boolean",
+                "description": "true when the visit came from a European IP address (needed to see banners that are shown only to EU visitors). When false, 'no banner' and 'before consent' results may differ for European visitors"
+            },
+            "bannerFound": {
+                "type": "boolean",
+                "description": "A cookie banner or consent tool was detected"
+            },
+            "consentTool": {
+                "type": [
+                    "string",
+                    "null"
+                ],
+                "description": "Recognised consent platform (OneTrust, Cookiebot, Usercentrics, Didomi, CookieYes, Complianz, Borlabs Cookie, iubenda, Axeptio, Klaro, Shopify cookie banner, TrustArc, Termly, CookieFirst, Osano) or null"
+            },
+            "tcf": {
+                "type": "boolean",
+                "description": "The IAB TCF API (__tcfapi) is present"
+            },
+            "rejectOnFirstLayer": {
+                "type": "boolean",
+                "description": "A Reject (or necessary-only) button is visible on the banner's first layer"
+            },
+            "bannerButtons": {
+                "type": "array",
+                "description": "Banner buttons found, each {text, kind}; kind is reject, accept, settings or other"
+            },
+            "trackersBeforeConsent": {
+                "type": "array",
+                "description": "Names of trackers needing consent that ran before any choice (should be empty)"
+            },
+            "trackersAfterReject": {
+                "type": [
+                    "array",
+                    "null"
+                ],
+                "description": "Trackers needing consent that ran after clicking Reject (should be empty). null if no Reject button could be clicked"
+            },
+            "trackersAfterAccept": {
+                "type": [
+                    "array",
+                    "null"
+                ],
+                "description": "Trackers that run after clicking Accept: the site's tracker inventory"
+            },
+            "rejectClickedVia": {
+                "type": [
+                    "string",
+                    "null"
+                ],
+                "description": "Which button was clicked as Reject (consent-tool selector or button text)"
+            },
+            "newSinceLastRun": {
+                "type": "array",
+                "description": "Trackers before consent or after Reject that were not there in the previous run with the same monitor name"
+            },
+            "findings": {
+                "type": "array",
+                "description": "Problems, most severe first. Each {id, severity, title, detail, trackers?}. ids: trackers-before-consent, trackers-after-reject, no-banner, no-reject-first-layer, buttons-not-recognised, consent-mode-pings, third-party-before-consent, no-trackers, not-visited-from-europe"
+            },
+            "cookiesBeforeConsent": {
+                "type": "array",
+                "description": "All cookies stored before any choice, each {name, domain, tracker}"
+            },
+            "trackerDetailsBeforeConsent": {
+                "type": "array",
+                "description": "Each tracker seen before consent: {name, company, category, via: request|cookie, example}"
+            },
+            "pagesChecked": {
+                "type": "array",
+                "description": "Pages visited in each situation"
+            },
+            "bannerScreenshotUrl": {
+                "type": [
+                    "string",
+                    "null"
+                ],
+                "description": "JPEG of the page as a first-time visitor sees it, with the banner"
+            },
+            "checkedAt": {
+                "type": "string",
+                "description": "ISO timestamp"
+            },
+            "error": {
+                "type": "string",
+                "description": "Why the site could not be checked (status = error only)"
+            }
         }
     },
     "views": {
         "overview": {
             "title": "Overview",
-            "transformation": { "fields": ["site", "status", "score", "grade", "bannerFound", "consentTool", "rejectOnFirstLayer", "trackersBeforeConsent", "trackersAfterReject", "newSinceLastRun", "bannerScreenshotUrl"] },
+            "transformation": {
+                "fields": [
+                    "site",
+                    "status",
+                    "score",
+                    "grade",
+                    "visitedFromEurope",
+                    "bannerFound",
+                    "consentTool",
+                    "rejectOnFirstLayer",
+                    "trackersBeforeConsent",
+                    "trackersAfterReject",
+                    "newSinceLastRun",
+                    "bannerScreenshotUrl"
+                ]
+            },
             "display": {
                 "component": "table",
                 "properties": {
-                    "site": { "label": "Website", "format": "text" },
-                    "status": { "label": "Status", "format": "text" },
-                    "score": { "label": "Score", "format": "number" },
-                    "grade": { "label": "Grade", "format": "text" },
-                    "bannerFound": { "label": "Banner", "format": "boolean" },
-                    "consentTool": { "label": "Consent tool", "format": "text" },
-                    "rejectOnFirstLayer": { "label": "Reject button", "format": "boolean" },
-                    "trackersBeforeConsent": { "label": "Before consent", "format": "array" },
-                    "trackersAfterReject": { "label": "After Reject", "format": "array" },
-                    "newSinceLastRun": { "label": "New since last run", "format": "array" },
-                    "bannerScreenshotUrl": { "label": "Screenshot", "format": "image" }
+                    "site": {
+                        "label": "Website",
+                        "format": "text"
+                    },
+                    "status": {
+                        "label": "Status",
+                        "format": "text"
+                    },
+                    "score": {
+                        "label": "Score",
+                        "format": "number"
+                    },
+                    "grade": {
+                        "label": "Grade",
+                        "format": "text"
+                    },
+                    "visitedFromEurope": {
+                        "label": "From EU",
+                        "format": "boolean"
+                    },
+                    "bannerFound": {
+                        "label": "Banner",
+                        "format": "boolean"
+                    },
+                    "consentTool": {
+                        "label": "Consent tool",
+                        "format": "text"
+                    },
+                    "rejectOnFirstLayer": {
+                        "label": "Reject button",
+                        "format": "boolean"
+                    },
+                    "trackersBeforeConsent": {
+                        "label": "Before consent",
+                        "format": "array"
+                    },
+                    "trackersAfterReject": {
+                        "label": "After Reject",
+                        "format": "array"
+                    },
+                    "newSinceLastRun": {
+                        "label": "New since last run",
+                        "format": "array"
+                    },
+                    "bannerScreenshotUrl": {
+                        "label": "Screenshot",
+                        "format": "image"
+                    }
                 }
             }
         }

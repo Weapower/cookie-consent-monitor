@@ -82,3 +82,10 @@ test('proxy credentials are passed to the browser separately', async () => {
     });
     assert.deepEqual(proxySettings('http://proxy.example.com:3128'), { server: 'http://proxy.example.com:3128' });
 });
+
+test('a visit from outside Europe is labelled and does not claim critical no-banner problems', () => {
+    const noBanner = { found: false, cmp: null, tcf: false, buttons: [], rejectOnFirstLayer: false, acceptOnFirstLayer: false };
+    const f = buildFindings(noBanner, phase(['Hotjar']), null, phase(['Hotjar']), false, false);
+    assert.deepEqual(f.map((x) => [x.id, x.severity]), [['trackers-before-consent', 'serious'], ['no-banner', 'serious'], ['not-visited-from-europe', 'info']]);
+    assert.equal(scoreFindings(f).status, 'issues');
+});

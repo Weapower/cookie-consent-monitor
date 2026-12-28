@@ -135,15 +135,23 @@ export function privacyRiskTrackers(phase: PhaseResult | null): string[] {
 }
 
 /** Turn the three phases into findings, most severe first. */
-export function buildFindings(banner: BannerInfo, before: PhaseResult, afterReject: PhaseResult | null, afterAccept: PhaseResult | null, rejectClicked: boolean): Finding[] {
+export function buildFindings(banner: BannerInfo, before: PhaseResult, afterReject: PhaseResult | null, afterAccept: PhaseResult | null, rejectClicked: boolean, fromEurope = true): Finding[] {
     const f: Finding[] = [];
+    if (!fromEurope) {
+        f.push({
+            id: 'not-visited-from-europe',
+            severity: 'info',
+            title: 'Checked from outside Europe',
+            detail: 'Many sites show their cookie banner and block trackers only for European visitors. Results for European visitors may differ; run again with an Apify proxy in an EU country.',
+        });
+    }
     const pre = consentTrackers(before);
     if (pre.length) {
         f.push({
             id: 'trackers-before-consent',
-            severity: 'critical',
+            severity: fromEurope || banner.found ? 'critical' : 'serious',
             title: 'Trackers run before the visitor gives consent',
-            detail: `${pre.length} tracker(s) sent data or set cookies before any choice was made in the cookie banner.`,
+            detail: `${pre.length} tracker(s) sent data or set cookies before any choice was made in the cookie banner.${fromEurope || banner.found ? '' : ' This visit came from outside Europe, where the site may not ask for consent; check again from an EU country.'}`,
             trackers: pre,
         });
     }
@@ -163,9 +171,11 @@ export function buildFindings(banner: BannerInfo, before: PhaseResult, afterReje
     if (!banner.found && anyTrackers) {
         f.push({
             id: 'no-banner',
-            severity: 'critical',
+            severity: fromEurope ? 'critical' : 'serious',
             title: 'Trackers found but no cookie banner',
-            detail: 'The site uses trackers that need consent, but no cookie banner or consent tool was detected.',
+            detail: fromEurope
+                ? 'The site uses trackers that need consent, but no cookie banner or consent tool was detected.'
+                : 'The site uses trackers that need consent, but no cookie banner was shown to this non-European visit. The site may show it only to European visitors.',
         });
     }
     if (banner.found && banner.acceptOnFirstLayer && !banner.rejectOnFirstLayer) {

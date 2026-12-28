@@ -15,6 +15,7 @@ export interface SiteRow {
     afterReject: PhaseResult | null;
     rejectClickedVia: string | null;
     afterAccept: PhaseResult | null;
+    visitedFromEurope: boolean;
     newSinceLastRun: string[];
     error?: string;
 }
@@ -46,7 +47,7 @@ function siteCard(r: SiteRow): string {
     return `<section class="site">
   <div class="head">
     <div class="score grade-${r.grade}"><span class="num">${r.score}</span><span>Grade ${r.grade}</span></div>
-    <div><h2>${esc(r.site)}</h2><p class="muted small">${esc(r.url)} · ${r.before.pages.length} page(s) checked</p>
+    <div><h2>${esc(r.site)}</h2><p class="muted small">${esc(r.url)} · ${r.before.pages.length} page(s) checked · ${r.visitedFromEurope ? 'visited from Europe' : '<strong class="bad">visited from outside Europe</strong>'}</p>
     ${r.newSinceLastRun.length ? `<p class="new">New since last run: ${r.newSinceLastRun.map((t) => `<code>${esc(t)}</code>`).join(' ')}</p>` : ''}</div>
   </div>
   <h3>Findings</h3>

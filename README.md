@@ -39,7 +39,9 @@ For each website it opens **three fresh browser sessions**, so the results never
 2. **After Reject:** clicks Reject, then visits the same pages.
 3. **After Accept:** clicks Accept, then visits the same pages (optional). This lists every tracker the site uses.
 
-By default it browses through an Apify proxy in **Germany**, because many sites only show their banner to EU visitors.
+By default it browses through an Apify proxy in **Germany**, because many sites only show their banner to EU visitors. At the start of each run it tests the proxy and logs the country it really visits from. If the proxy cannot connect, it checks directly and marks those results **"visited from outside Europe"**: then a missing banner is not reported as critical, because the site may show its banner only to Europeans.
+
+**Most reliable EU visits:** in "Visit from (proxy)", choose the **Residential** proxy group and an EU country. Residential traffic is billed by Apify per GB, so it costs a little more than the default datacenter proxy.
 
 ## How to use it
 
@@ -58,7 +60,7 @@ By default it browses through an Apify proxy in **Germany**, because many sites 
 | `startUrls` | (required) | Websites to check, one URL each |
 | `pagesPerSite` | 3 | Pages visited in each situation (1–10) |
 | `checkAccept` | true | Also click Accept to list all trackers |
-| `proxyConfiguration` | Apify proxy, Germany | Where the visit comes from |
+| `proxyConfiguration` | Apify proxy, Germany | Where the visit comes from (Residential + an EU country is the most reliable) |
 | `locale` | en-GB | Browser language |
 | `waitSeconds` | 4 | Extra wait for late trackers |
 | `monitorId` | default | Name of the watch list for run-to-run comparison |
@@ -100,6 +102,7 @@ One dataset row per website. The full reference is in [docs/OUTPUT_FORMAT.md](ht
   "status": "fail",
   "score": 30,
   "grade": "F",
+  "visitedFromEurope": true,
   "bannerFound": true,
   "consentTool": "Cookiebot",
   "rejectOnFirstLayer": true,
@@ -122,7 +125,7 @@ One dataset row per website. The full reference is in [docs/OUTPUT_FORMAT.md](ht
 
 **Can it miss trackers?** Yes. It only recognises trackers on its list and pages it visits, and a site can behave differently for other countries, devices or logged-in users. Server-side tracking cannot be seen from the browser.
 
-**The banner was not found, but the site has one.** Some banners load late or only for certain countries. Raise "Wait after each page load", check the proxy country, and look at the screenshot.
+**The banner was not found, but the site has one.** Most often the site shows its banner only to European visitors and the visit did not come from Europe: check `visitedFromEurope` and the run log, and use a Residential proxy in an EU country. Some banners also load late: raise "Wait after each page load" and look at the screenshot.
 
 **Why three sessions?** So that a choice made in one situation never leaks into another, exactly like three different visitors.
 

@@ -4,7 +4,7 @@ import { chromium } from 'playwright';
 import { CHARGE_EVENT, STATE_STORE_NAME } from './config.js';
 import { buildFindings, consentTrackers, newSinceLast, scoreFindings } from './consent.js';
 import { renderReport, type SiteRow } from './report.js';
-import { scanSite } from './scan.js';
+import { proxySettings, scanSite } from './scan.js';
 
 interface Input {
     startUrls?: { url: string }[];
@@ -48,20 +48,57 @@ const monitorId = (input.monitorId?.trim() || 'default').replace(/[^a-zA-Z0-9-_]
 const showPoweredBy = input.showPoweredBy ?? true;
 
 // An EU address matters: many sites show the cookie banner only to visitors from the EU.
-let proxyUrl: string | undefined;
-if (input.proxyConfiguration?.useApifyProxy || input.proxyConfiguration?.proxyUrls?.length) {
-    try {
-        const proxy = await Actor.createProxyConfiguration(input.proxyConfiguration);
-        proxyUrl = await proxy?.newUrl(`ccm${Date.now()}`);
-    } catch (e) {
-        log.warning(`Proxy not available (${(e as Error).message}). Checking without a proxy, so sites that show their banner only to EU visitors may look different.`);
-    }
-}
-
 const browser = await chromium.launch({
     headless: true,
     ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}),
 });
+
+/** Ask Apify's IP-info endpoint which country a visit comes from (null = the connection failed). */
+async function visitCountry(proxy: string | undefined): Promise<string | null> {
+    const ctx = await browser.newContext(proxy ? { proxy: proxySettings(proxy) } : {});
+    try {
+        const res = await ctx.request.get('https://api.apify.com/v2/browser-info', { timeout: 25000 });
+        const json = (await res.json()) as { countryCode?: string };
+        return json.countryCode ?? '??';
+    } catch {
+        return null;
+    } finally {
+        await ctx.close().catch(() => undefined);
+    }
+}
+
+let proxyUrl: string | undefined;
+let visitCountryCode: string | null = null;
+const pc = input.proxyConfiguration;
+if (pc?.useApifyProxy || pc?.proxyUrls?.length) {
+    const candidates: Array<{ label: string; config: NonNullable<Input['proxyConfiguration']> }> = [{ label: 'your proxy settings', config: pc }];
+    for (const c of candidates) {
+        try {
+            const proxy = await Actor.createProxyConfiguration(c.config);
+            const url = await proxy?.newUrl(`ccm${Date.now()}`);
+            if (!url) continue;
+            const country = await visitCountry(url);
+            if (country) {
+                proxyUrl = url;
+                visitCountryCode = country;
+                log.info(`Visiting from ${country} through ${c.label}.`);
+                break;
+            }
+            log.warning(`${c.label} did not connect.`);
+        } catch (e) {
+            log.warning(`${c.label} is not available (${(e as Error).message.split('\n')[0]}).`);
+        }
+    }
+}
+if (!proxyUrl) {
+    visitCountryCode = await visitCountry(undefined);
+    log.warning(`Checking without a proxy, from ${visitCountryCode ?? 'an unknown country'}.`);
+}
+const EU = new Set(['AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE', 'IS', 'LI', 'NO', 'GB', 'CH']);
+if (!EU.has(visitCountryCode ?? '')) {
+    log.warning('This run does not visit from Europe. Many sites show their cookie banner only to European visitors, so "no banner" results may be wrong. Use an Apify proxy in an EU country (residential works best).');
+}
+
 const stateStore = await Actor.openKeyValueStore(STATE_STORE_NAME);
 const baselineKey = `monitor-${monitorId}`;
 const previous = await stateStore.getValue<Baseline>(baselineKey);
@@ -73,29 +110,26 @@ for (const url of urls) {
     const host = siteHost(url);
     log.info(`Checking ${host}…`);
     try {
-        const run = () =>
+        const run = (proxy: string | undefined) =>
             scanSite(browser, url, host, pagesPerSite - 1, input.checkAccept ?? true, {
                 waitMs: Math.max(1, Math.min(input.waitSeconds ?? 4, 20)) * 1000,
-                timeoutMs: 45000,
-                proxyUrl,
+                timeoutMs: 40000,
+                proxyUrl: proxy,
                 locale: input.locale || 'en-GB',
             });
-        let scan = await run();
+        let scan = await run(proxyUrl);
+        let fromEU = EU.has(visitCountryCode ?? '');
         if (scan.before.error && proxyUrl) {
-            // Try once without the proxy. If that works, the proxy was the problem: drop it for the rest of the run.
-            const viaProxyError = scan.before.error;
-            const saved = proxyUrl;
-            proxyUrl = undefined;
-            const direct = await run();
+            // This site failed through the proxy: try it once directly (the proxy stays on for the next sites).
+            const direct = await run(undefined);
             if (!direct.before.error) {
-                log.warning(`${host} could not be reached through the proxy (${viaProxyError}) but works without it. Continuing without a proxy: sites that show their banner only to EU visitors may look different.`);
+                log.warning(`${host} could not be reached through the proxy (${scan.before.error}), so it was checked directly, from outside Europe.`);
                 scan = direct;
-            } else {
-                proxyUrl = saved; // the site itself is the problem, keep the proxy for the next sites
+                fromEU = false;
             }
         }
         if (scan.before.error) throw new Error(scan.before.error);
-        const findings = buildFindings(scan.banner, scan.before, scan.afterReject, scan.afterAccept, Boolean(scan.rejectClickedVia));
+        const findings = buildFindings(scan.banner, scan.before, scan.afterReject, scan.afterAccept, Boolean(scan.rejectClickedVia), fromEU);
         const { score, grade, status } = scoreFindings(findings);
         let shotUrl: string | null = null;
         let shotData: string | null = null;
@@ -120,6 +154,7 @@ for (const url of urls) {
             afterReject: scan.afterReject,
             rejectClickedVia: scan.rejectClickedVia,
             afterAccept: scan.afterAccept,
+            visitedFromEurope: fromEU,
             newSinceLastRun: newSinceLast(previous?.sites[host], before, afterReject),
         };
         rows.push(row);
@@ -130,6 +165,7 @@ for (const url of urls) {
             status,
             score,
             grade,
+            visitedFromEurope: fromEU,
             bannerFound: scan.banner.found,
             consentTool: scan.banner.cmp,
             tcf: scan.banner.tcf,
@@ -156,7 +192,7 @@ for (const url of urls) {
         const row: SiteRow = {
             site: host, url, status: 'error', score: 0, grade: '-',
             banner: { found: false, cmp: null, tcf: false, buttons: [], rejectOnFirstLayer: false, acceptOnFirstLayer: false },
-            bannerScreenshotUrl: null, findings: [], before: empty, afterReject: null, rejectClickedVia: null, afterAccept: null, newSinceLastRun: [], error: msg,
+            bannerScreenshotUrl: null, findings: [], before: empty, afterReject: null, rejectClickedVia: null, afterAccept: null, visitedFromEurope: EU.has(visitCountryCode ?? ''), newSinceLastRun: [], error: msg,
         };
         rows.push(row);
         reportRows.push(row);
@@ -179,12 +215,14 @@ if (failOn === 'new-trackers' && newTrackers.length) gateReason = `new tracker(s
 await store.setValue('SUMMARY', {
     monitorId,
     generatedAt,
+    visitCountry: visitCountryCode,
     sitesChecked: checked.length,
     sitesFailed: rows.length - checked.length,
     byStatus: { fail: critical.length, issues: checked.filter((r) => r.status === 'issues').length, pass: checked.filter((r) => r.status === 'pass').length },
     sites: rows.map((r) => ({
         site: r.site,
         status: r.status,
+        visitedFromEurope: r.visitedFromEurope,
         score: r.score,
         grade: r.grade,
         criticalFindings: r.findings.filter((f) => f.severity === 'critical').map((f) => f.id),

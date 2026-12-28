@@ -1,0 +1,14 @@
+{
+    "actorSpecification": 1,
+    "name": "cookie-consent-monitor",
+    "title": "Cookie Consent Checker: GDPR Banner & Tracker Monitor",
+    "description": "Checks websites for GDPR cookie consent problems like a real EU visitor: trackers before consent, trackers after Reject, missing Reject button. Client-ready report with banner screenshot, and alerts when a deploy adds a tracker.",
+    "version": "1.0",
+    "buildTag": "latest",
+    "input": "./input_schema.json",
+    "output": "./output_schema.json",
+    "storages": {
+        "dataset": "./dataset_schema.json"
+    },
+    "dockerfile": "./Dockerfile"
+}

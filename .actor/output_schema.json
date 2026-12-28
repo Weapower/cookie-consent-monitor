@@ -1,0 +1,9 @@
+{
+    "actorOutputSchemaVersion": 1,
+    "title": "Cookie Consent Checker output",
+    "properties": {
+        "report": { "type": "string", "title": "HTML report", "template": "{{links.apiDefaultKeyValueStoreUrl}}/records/REPORT" },
+        "results": { "type": "string", "title": "Results per website", "template": "{{links.apiDefaultDatasetUrl}}/items" },
+        "summary": { "type": "string", "title": "Run summary (JSON)", "template": "{{links.apiDefaultKeyValueStoreUrl}}/records/SUMMARY" }
+    }
+}

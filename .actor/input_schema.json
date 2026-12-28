@@ -1,0 +1,73 @@
+{
+    "title": "Cookie Consent Checker input",
+    "type": "object",
+    "schemaVersion": 1,
+    "properties": {
+        "startUrls": {
+            "title": "Websites to check",
+            "type": "array",
+            "description": "One URL per website (usually the homepage). Several websites can be checked in one run, for example all your clients' sites.",
+            "editor": "requestListSources",
+            "prefill": [{ "url": "https://www.example.com/" }]
+        },
+        "pagesPerSite": {
+            "title": "Pages per website",
+            "type": "integer",
+            "description": "How many pages of each website to visit in each situation (before consent, after Reject, after Accept). The first page is the URL you gave; the others are links found on it. More pages find trackers that only load on product or blog pages.",
+            "default": 3,
+            "minimum": 1,
+            "maximum": 10
+        },
+        "checkAccept": {
+            "title": "Also check what happens after Accept",
+            "type": "boolean",
+            "description": "Clicks Accept in a third fresh session to list every tracker the site uses. Turn off to save time; the before-consent and after-Reject checks still run.",
+            "default": true
+        },
+        "proxyConfiguration": {
+            "title": "Visit from (proxy)",
+            "type": "object",
+            "description": "Many sites show their cookie banner only to visitors from the EU. The default uses an Apify proxy in Germany so the site sees an EU visitor. Change the country to check how the site behaves elsewhere.",
+            "editor": "proxy",
+            "prefill": { "useApifyProxy": true, "apifyProxyCountry": "DE" },
+            "default": { "useApifyProxy": true, "apifyProxyCountry": "DE" }
+        },
+        "locale": {
+            "title": "Browser language",
+            "type": "string",
+            "description": "Language the browser asks for (for example de-DE, fr-FR, en-GB). Some sites show the banner in this language.",
+            "default": "en-GB",
+            "editor": "textfield"
+        },
+        "waitSeconds": {
+            "title": "Wait after each page load (seconds)",
+            "type": "integer",
+            "description": "Extra time to let late trackers fire after the page has loaded.",
+            "default": 4,
+            "minimum": 1,
+            "maximum": 20
+        },
+        "monitorId": {
+            "title": "Monitor name",
+            "type": "string",
+            "description": "Name of this watch list. Runs with the same name are compared, so new trackers since the last run are flagged. Use a different name per client or project.",
+            "default": "default",
+            "editor": "textfield"
+        },
+        "failOn": {
+            "title": "Fail the run when",
+            "type": "string",
+            "description": "Make the run fail (useful in CI or with alerts): never, when any site has a critical problem, or when a tracker appears that was not there last run.",
+            "enum": ["none", "critical", "new-trackers"],
+            "enumTitles": ["Never", "Any critical problem", "A new tracker since last run"],
+            "default": "none"
+        },
+        "showPoweredBy": {
+            "title": "Show \"Powered by\" line in the report",
+            "type": "boolean",
+            "description": "Turn off for white-label reports you send to clients.",
+            "default": true
+        }
+    },
+    "required": []
+}
